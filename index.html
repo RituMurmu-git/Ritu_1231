@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Crop Disease Detection API</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image"></script>
+
+</head>
+
+<body>
+
+<h2>Upload Leaf Image</h2>
+
+<input type="file" id="imageUpload">
+<p id="result"></p>
+
+<script>
+
+let model;
+
+async function loadModel() {
+
+const URL = "model/";
+
+model = await tmImage.load(
+URL + "model.json",
+URL + "metadata.json"
+);
+
+}
+
+loadModel();
+
+document
+.getElementById("imageUpload")
+.addEventListener("change", async function(event){
+
+const img = document.createElement("img");
+img.src = URL.createObjectURL(event.target.files[0]);
+
+img.onload = async () => {
+
+const prediction = await model.predict(img);
+
+let best = prediction[0];
+
+for(let i=1;i<prediction.length;i++){
+
+if(prediction[i].probability > best.probability){
+best = prediction[i];
+}
+
+}
+
+document.getElementById("result").innerText =
+"Disease: " + best.className;
+
+sendResult(best.className);
+
+};
+
+});
+
+async function sendResult(disease){
+
+const webhook =
+"https://hook.relay.app/your_webhook_url";
+
+await fetch(webhook,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body: JSON.stringify({
+disease: disease
+})
+});
+
+}
+
+</script>
+
+</body>
+</html>
